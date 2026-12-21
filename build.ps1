@@ -40,7 +40,7 @@ $writer.Write([byte[]](64,64,0,0,1,0,32,0));$writer.Write([int]$ms.Length);$writ
 $writer.Dispose();$bitmap.Dispose();$ms.Dispose();$pen.Dispose();$b.Dispose();$g.Dispose()
 $assemblies='mscorlib','System','System.Core','System.Xaml','System.Xml','WindowsBase','PresentationCore','PresentationFramework','System.Windows.Forms','System.Web.Extensions','System.IO.Compression','System.Net.Http','System.Security'
 $references=$assemblies | ForEach-Object {"/reference:$refs\$_.dll"}
-dotnet $csc /nologo /deterministic /optimize+ /noconfig /nostdlib /target:winexe /platform:x64 /win32manifest:app.manifest /win32icon:release\codex2019.ico "/out:$target" /resource:Window.xaml,Window.xaml @references Bridge.cs PublicGitHub.cs PrivateGitHub.cs DesktopInstall.cs Updater.cs UpdateUI.cs Setup.cs Client.cs Library.cs Composer.cs Transcript.cs
+dotnet $csc /nologo /deterministic /optimize+ /noconfig /nostdlib /target:winexe /platform:x64 /win32manifest:app.manifest /win32icon:release\codex2019.ico "/out:$target" /resource:Window.xaml,Window.xaml @references Bridge.cs PublicGitHub.cs PrivateGitHub.cs DesktopInstall.cs Updater.cs UpdateUI.cs Setup.cs Client.cs Layout.cs Library.cs Composer.cs Transcript.cs
 if($LASTEXITCODE){throw 'Build failed'}
 if($SigningThumbprint){
     & $tool.FullName sign /sha1 $SigningThumbprint /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $target

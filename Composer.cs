@@ -106,7 +106,7 @@ public partial class Client {
     string ModelName(Json m)=>m.Str("displayName")!=""?m.Str("displayName"):m.Str("model");
     void SetPickerLabels(){
         string name=Chosen==null?"CLI default":ModelName(Chosen);
-        Btn("Model").Content=Short(name,23)+"  ⌄";Btn("Model").ToolTip=model??"Choose model";
+        Label("ModelName").Text=Short(name,23);Btn("Model").ToolTip=model??"Choose model";
         Btn("Effort").Content=(effort=="xhigh"?"Extra high":Cap(effort??"auto"))+"  ⌄";
         Btn("Effort").ToolTip="Reasoning effort";
     }

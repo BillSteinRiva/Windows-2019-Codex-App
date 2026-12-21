@@ -4,20 +4,22 @@
 
 Windows 2019 - Codex App is an independent desktop interface for the [OpenAI Codex CLI](https://github.com/openai/codex). It uses the CLI already installed on your computer. Open a project, browse saved chats, pick a model, attach files or images, and choose which actions Codex can take.
 
-### Download v1.0 for Windows x64
+### Download v1.0.1 for Windows x64
 
 | Download | How to use it |
 | --- | --- |
-| **[Portable EXE](../../releases/download/v1.0.0/Windows-2019-Codex-App.exe)** | Save the file in a dedicated, writable local folder and open it directly. Create a shortcut to that file if you like. Updates replace the file in place. |
-| **[MSI installer](../../releases/download/v1.0.0/Windows-2019-Codex-App-Setup-x64.msi)** | Run once under your Windows account. Open **Windows 2019 - Codex App** from Start or the desktop shortcut. Windows Installer handles upgrades and uninstall. |
+| **[Portable EXE](../../releases/download/v1.0.1/Windows-2019-Codex-App.exe)** | Save the file in a dedicated, writable local folder and open it directly. Create a shortcut to that file if you like. Updates replace the file in place. |
+| **[MSI installer](../../releases/download/v1.0.1/Windows-2019-Codex-App-Setup-x64.msi)** | Run once under your Windows account. Open **Windows 2019 - Codex App** from Start or the desktop shortcut. Windows Installer handles upgrades and uninstall. |
 
-Both downloads run the same app. Both are unsigned. Compare your file’s SHA-256 with the [published checksums](../../releases/download/v1.0.0/Approved-SHA256.txt) before opening it. Follow any software restrictions on your computer. If Windows blocks the installer, ask your administrator whether portable apps are allowed.
+Both downloads run the same app. Both are unsigned. Compare your file’s SHA-256 with the [published checksums](../../releases/download/v1.0.1/Approved-SHA256.txt) before opening it. Follow any software restrictions on your computer. If Windows blocks the installer, ask your administrator whether portable apps are allowed.
 
 **Requirements** include a Windows x64 desktop, .NET Framework 4.7.2 or later, and an interactive Windows session. On Windows Server 2019, use Desktop Experience. This release was tested on Windows 11.
 
 1. Install the Codex CLI and run `codex login`. Confirm your sign-in with `codex login status`. First launch includes help with setup and [device login](https://learn.chatgpt.com/docs/auth).
 2. Open the portable app or install the MSI. In **Settings**, choose **Check CLI** to confirm account status without sending a prompt.
 3. Choose a workspace. New chats start in **Temporary** and **Read-only** modes. To keep a conversation, choose **Save to local Codex history** before sending your first message. Right-click a saved chat to archive it.
+
+When you snap the window to a narrow space, the sidebar folds away. Press **Ctrl+B** to open it over the chat and **Esc** to close it. Widening the window restores your previous sidebar choice.
 
 **Future updates** are checked at launch. Turn off **Check for updates on launch** in Settings to check manually. Choose **Update and restart** to install a release. Public updates require no GitHub sign-in.
 
@@ -50,7 +52,8 @@ The client requests optional CLI analytics, feedback, telemetry exports, memory 
 .\build.ps1
 .\tests\PrivacyChecks.ps1
 .\tests\UpdateChecks.ps1
+.\tests\ResizeChecks.ps1
 .\installer\build.ps1
 ```
 
-**Maintainers.** Review and test each candidate. Only after manual approval from the owner, run `.\installer\approve.ps1 -ApprovedTag v1.0.0` with the approved tag. Upload the exact EXE, MSI and generated `Approved-SHA256.txt` to a draft under that tag. Verify the hashes before publishing a stable [immutable release](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases). Do not rebuild or modify an approved file. There is no automatic promotion or publication.
+**Maintainers.** Review and test each candidate. Only after manual approval from the owner, run `.\installer\approve.ps1 -ApprovedTag v1.0.1` with the approved tag. Upload the exact EXE, MSI and generated `Approved-SHA256.txt` to a draft under that tag. Verify the hashes before publishing a stable [immutable release](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases). Do not rebuild or modify an approved file. There is no automatic promotion or publication.

@@ -15,7 +15,7 @@ using Json=System.Collections.Generic.Dictionary<string,object>;
 [assembly:AssemblyTitle("Windows 2019 - Codex App")]
 [assembly:AssemblyProduct("Windows 2019 - Codex App")]
 [assembly:AssemblyDescription("Independent desktop interface for the local Codex CLI")]
-[assembly:AssemblyVersion("1.0.0.0")]
+[assembly:AssemblyVersion("1.0.1.0")]
 [assembly:System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2")]
 
 public partial class Client {
@@ -50,7 +50,7 @@ public partial class Client {
     int serial=1,generation;
     Bridge bridge;
     string cli,chosenCli,folder,thread,turn,account,issue,stage,projectId;
-    bool ready,busy,stopping,dark,rail=true,opening,temporary,attached,archivedChat;
+    bool ready,busy,stopping,dark,opening,temporary,attached,archivedChat;
     bool Locked => busy || opening || changing;
     bool ViewOnly => archivedChat || viewReason!=null;
     string viewReason,lastPrompt;
@@ -62,11 +62,11 @@ public partial class Client {
     internal Client(string dataFolder) {
         home=dataFolder;
         using(var stream=typeof(Client).Assembly.GetManifestResourceStream("Window.xaml")) window=(Window)XamlReader.Load(stream);
-        window.MaxHeight=SystemParameters.WorkArea.Height;window.MaxWidth=SystemParameters.WorkArea.Width;
+        InitLayout();
         Directory.CreateDirectory(Scratch);folder=Scratch;
         RestoreSettings();
         SetTheme(dark);
-        window.Loaded+=(s,e)=>{if(window.ActualWidth<860)Rail(false);Connect();};
+        window.Loaded+=(s,e)=>Connect();
         window.Closing+=(s,e)=>{
             if(updating){e.Cancel=true;return;}
             if(!updateRestart&&temporary&&Messages.Children.Count>0&&!Confirm("Close this temporary chat? It won’t be available in the sidebar afterwards."))e.Cancel=true;
@@ -96,9 +96,10 @@ public partial class Client {
         var mods=Keyboard.Modifiers;
         var key=e.Key==Key.System?e.SystemKey:e.Key;
         const ModifierKeys ctrl=ModifierKeys.Control,shift=ModifierKeys.Shift,alt=ModifierKeys.Alt;
-        if(key==Key.Escape&&Search.IsKeyboardFocusWithin){Search.Clear();Input.Focus();}
+        if(key==Key.Escape&&drawer){CloseDrawer();Input.Focus();}
+        else if(key==Key.Escape&&Search.IsKeyboardFocusWithin){Search.Clear();Input.Focus();}
         else if(key==Key.Enter&&Search.IsKeyboardFocusWithin&&firstMatch!=null)OpenChat(firstMatch);
-        else if(key==Key.B&&mods==ctrl)Rail(!rail);
+        else if(key==Key.B&&mods==ctrl)Rail(!RailVisible);
         else if(key==Key.K&&mods==ctrl){Rail(true);Search.Focus();Search.SelectAll();}
         else if(key==Key.OemComma&&mods==ctrl)Settings();
         else if(Locked)return;
@@ -110,10 +111,6 @@ public partial class Client {
         else if(key==Key.R&&mods==(ctrl|alt)&&CanEditCurrent)Rename(thread,FullTitle());
         else return;
         e.Handled=true;
-    }
-    void Rail(bool show){
-        rail=show;Show("RailPanel",show);Show("Expand",!show);Show("QuickNew",!show);
-        Get<ColumnDefinition>("RailColumn").Width=new GridLength(show?266:0);
     }
     void ToggleTheme(){SetTheme(!dark);SaveSettings();}
     void SetTheme(bool value){
@@ -176,7 +173,7 @@ public partial class Client {
         ShowUpdates();
     }
     void Landing(bool show){
-        Show("Intro",show);Show("History",!show);
+        Show("History",!show);FitIntro();
         var host=Get<Grid>("ComposeArea");Grid.SetRow(host,show?1:2);
         host.VerticalAlignment=show?VerticalAlignment.Center:VerticalAlignment.Bottom;
         Label("Welcome").Text="What should we work on?";
@@ -190,7 +187,7 @@ public partial class Client {
         foreach(var c in calls.Values)c.TrySetCanceled();calls.Clear();
     }
     void Connect(){
-        Disconnect();CloseToast();changing=false;Show("Setup",false);Show("Workspace",true);Rail(rail);stage="connecting";ready=busy=stopping=opening=false;account=issue=null;
+        Disconnect();CloseToast();changing=false;Show("Setup",false);Show("Workspace",true);ApplySidebar();stage="connecting";ready=busy=stopping=opening=false;account=issue=null;
         testingCli=false;Btn("Ping").Content="Check CLI";
         chats.Clear();projects.Clear();sections.Clear();models.Clear();model=effort=null;
         NewState(folder);DrawSidebar();

@@ -277,7 +277,7 @@ public partial class Client {
         if(!ready||!CanLeave())return;
         if(!Bridge.LocalPath(path)||!Directory.Exists(path)){Alert("Choose an available local folder.\n"+path);return;}
         if(add&&!folders.Any(f=>Same(f,path))){folders.Insert(0,path);SaveSettings();}
-        NewState(path);Search.Clear();if(archives)ToggleArchives();DrawSidebar();Input.Focus();
+        CloseDrawer();NewState(path);Search.Clear();if(archives)ToggleArchives();DrawSidebar();Input.Focus();
     }
     bool CanEditCurrent=>ready&&!Locked&&!temporary&&thread!=null&&!ViewOnly;
     static bool IsActive(Json c)=>c.Child("status").Str("type")=="active";
@@ -356,6 +356,7 @@ public partial class Client {
     }
     async void OpenChat(Json c,bool retry=false){
         if(!ready||Locked)return;
+        CloseDrawer();
         if(thread==c.Str("id")&&!retry){Input.Focus();return;}
         if(!CanLeave())return;
         bool archived=retry?archivedChat:archives;

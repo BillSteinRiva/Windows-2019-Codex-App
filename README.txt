@@ -1,4 +1,4 @@
-Windows 2019 - Codex App v1.0   |   Windows x64
+Windows 2019 - Codex App v1.0.1   |   Windows x64
 
 1. Overview and installation
 
