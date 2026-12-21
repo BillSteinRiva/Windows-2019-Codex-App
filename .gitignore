@@ -1,0 +1,11 @@
+/release/
+/test/
+*.zip
+*.exe
+*.msi
+*.cab
+*.pfx
+*.key
+*.pdb
+.vs/
+.env*
