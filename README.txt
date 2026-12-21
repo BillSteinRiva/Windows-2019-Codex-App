@@ -1,4 +1,4 @@
-Windows 2019 - Codex App v1.0.1   |   Windows x64
+Windows 2019 - Codex App v1.0.2   |   Windows x64
 
 1. Overview and installation
 
@@ -14,6 +14,9 @@ Server 2019 with Desktop Experience or a compatible Windows desktop,
    - Windows-2019-Codex-App-Setup-x64.msi installs under your account.
      Open Windows 2019 - Codex App from Start or the desktop shortcut.
 3. Open Settings > Check CLI to confirm your account without a prompt.
+
+Hold Ctrl and scroll down to zoom out or up to zoom in. Ctrl+0 resets
+zoom to 100%. The app starts at 90% and remembers your choice locally.
 
 Future releases are checked at launch. Choose Update and restart to install.
 

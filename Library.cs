@@ -31,6 +31,7 @@ public partial class Client {
             var bytes=ProtectedData.Unprotect(Convert.FromBase64String(s.Str("protectedSettings")),null,DataProtectionScope.CurrentUser);
             s=codec.Deserialize<Json>(Encoding.UTF8.GetString(bytes));
             autoUpdates=true.Equals(s.Get("checkOnLaunch"));
+            if(s.Get("zoom") is int percent && percent>=MinZoom && percent<=MaxZoom)zoom=percent;
             if(s.Str("chosenCli")!="")chosenCli=s.Str("chosenCli");
             dark=true.Equals(s.Get("dark"));preferred=s.Str("model");preferredEffort=s.Str("effort");
             foreach(var row in s.Rows("folders"))if(Bridge.LocalPath(row.Str("path")))folders.Add(row.Str("path"));
@@ -43,7 +44,7 @@ public partial class Client {
         string temp=Preferences+"."+Guid.NewGuid().ToString("N")+".tmp";
         try{
             var codec=new System.Web.Script.Serialization.JavaScriptSerializer();
-            var s=new {dark,checkOnLaunch=autoUpdates,model=preferred,effort=preferredEffort,chosenCli,folders=folders.Select(path=>new{path}).ToArray()};
+            var s=new {dark,zoom,checkOnLaunch=autoUpdates,model=preferred,effort=preferredEffort,chosenCli,folders=folders.Select(path=>new{path}).ToArray()};
             var bytes=ProtectedData.Protect(Encoding.UTF8.GetBytes(codec.Serialize(s)),null,DataProtectionScope.CurrentUser);
             File.WriteAllText(temp,codec.Serialize(new {protectedSettings=Convert.ToBase64String(bytes)}));
             if(File.Exists(Preferences))File.Replace(temp,Preferences,null);

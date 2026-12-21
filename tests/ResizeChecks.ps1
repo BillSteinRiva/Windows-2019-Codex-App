@@ -8,6 +8,11 @@ $flags=[Reflection.BindingFlags]'Instance,NonPublic'
 $dir=Join-Path ([IO.Path]::GetTempPath()) ("Codex-resize-"+[guid]::NewGuid().ToString('N'))
 function Invoke-Action($name,[object[]]$values){$client.GetMethod($name,$flags).Invoke($app,$values)}
 function Find-Control($name){$window.FindName($name)}
+function Assert-Zoom($percent){
+    $scale=(Find-Control ZoomSurface).LayoutTransform
+    if($scale.ScaleX -ne $percent/100.0 -or $scale.ScaleY -ne $scale.ScaleX -or
+       (Find-Control ZoomReset).Content -ne "$percent%"){throw "Expected $percent% zoom, got $($scale.ScaleX)"}
+}
 function Set-Viewport($w,$h){
     # The first layout raises SizeChanged, then WPF measures the compact controls.
     foreach($pass in 1..2){
@@ -36,6 +41,25 @@ try{
     $app=$client.GetConstructor($flags,$null,[type[]]@([string]),$null).Invoke(@("$dir"))
     $window=$client.GetField('window',$flags).GetValue($app)
     $root=$window.Content
+    Assert-Zoom 90
+    $ctrl=[Windows.Input.ModifierKeys]::Control
+    $none=[Windows.Input.ModifierKeys]::None
+    if(Invoke-Action ZoomWheel @(-120,$none)){throw 'Ordinary wheel event consumed'}
+    if(!(Invoke-Action ZoomWheel @(-60,$ctrl))){throw 'Precision scroll leaked to chat'}
+    Assert-Zoom 90
+    [void](Invoke-Action ZoomWheel @(-60,$ctrl))
+    Assert-Zoom 80
+    [void](Invoke-Action ZoomWheel @(240,$ctrl))
+    Assert-Zoom 100
+    if(Invoke-Action ZoomKey @([Windows.Input.Key]::OemMinus,$none)){throw 'Unmodified minus consumed'}
+    [void](Invoke-Action ZoomKey @([Windows.Input.Key]::Subtract,$ctrl))
+    Assert-Zoom 90
+    [void](Invoke-Action ZoomKey @([Windows.Input.Key]::OemPlus,($ctrl -bor [Windows.Input.ModifierKeys]::Shift)))
+    Assert-Zoom 100
+    Invoke-Action SetZoom @(50)
+    Assert-Zoom 60
+    [void](Invoke-Action ZoomKey @([Windows.Input.Key]::D0,$ctrl))
+    Assert-Zoom 100
     if($window.MinWidth -gt 420 -or $window.MinHeight -gt 340 -or
         ![double]::IsPositiveInfinity($window.MaxWidth) -or ![double]::IsPositiveInfinity($window.MaxHeight)){
         throw 'Window limits prevent snapping or resizing across screens'
@@ -68,6 +92,21 @@ try{
             }else{Assert-OnScreen SidebarScroll}
         }
     }
+    # A tighter snap temporarily limits large zoom levels. Re-expanding
+    # restores the requested scale without changing the frame or draft.
+    foreach($scale in 60,90,120,150,200){
+        Invoke-Action SetZoom @($scale)
+        Set-Viewport 1160 740
+        Assert-Zoom $scale
+        Set-Viewport 404 301
+        Assert-Zoom ([Math]::Min(100,$scale))
+        foreach($name in 'Input','Send','Model','Access','Temp','InstallUpdate'){Assert-OnScreen $name}
+        Set-Viewport 1160 740
+        Assert-Zoom $scale
+        if((Find-Control Input).Text -cne $draft){throw 'Draft changed during zoom'}
+    }
+    Invoke-Action SetZoom @(100)
+    Set-Viewport 1160 740
     Invoke-Action Rail @($false)
     Set-Viewport 404 301
     Invoke-Action Rail @($true)
@@ -96,9 +135,21 @@ try{
     Invoke-Action Settings
     Set-Viewport 404 301
     foreach($name in 'Done','UpdateAction','CheckOnLaunch'){Assert-OnScreen $name}
+    (Find-Control ZoomOut).RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+    Assert-Zoom 90
+    (Find-Control ZoomIn).RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+    Assert-Zoom 100
+    [void](Invoke-Action ZoomWheel @(-240,$ctrl))
+    Assert-Zoom 80
+    Invoke-Action FinishZoom
     if($window.IsLoaded){throw 'Unexpected window startup'}
-    'PASS: resize thresholds, snap layouts, draft and controls, sidebar, chat scroll and settings.'
+    $app=$client.GetConstructor($flags,$null,[type[]]@([string]),$null).Invoke(@("$dir"))
+    $window=$client.GetField('window',$flags).GetValue($app)
+    Assert-Zoom 80
+    'PASS: wheel and keyboard zoom, saved scale, snap layouts, draft, controls, sidebar, scroll and settings.'
 }finally{
+    $prefs=Join-Path $dir 'preferences.json'
+    if(Test-Path -LiteralPath $prefs){[IO.File]::Delete($prefs)}
     $scratch=Join-Path $dir 'Scratch'
     if(Test-Path -LiteralPath $scratch){[IO.Directory]::Delete($scratch)}
     if(Test-Path -LiteralPath $dir){[IO.Directory]::Delete($dir)}

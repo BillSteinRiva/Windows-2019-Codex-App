@@ -15,7 +15,7 @@ using Json=System.Collections.Generic.Dictionary<string,object>;
 [assembly:AssemblyTitle("Windows 2019 - Codex App")]
 [assembly:AssemblyProduct("Windows 2019 - Codex App")]
 [assembly:AssemblyDescription("Independent desktop interface for the local Codex CLI")]
-[assembly:AssemblyVersion("1.0.1.0")]
+[assembly:AssemblyVersion("1.0.2.0")]
 [assembly:System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2")]
 
 public partial class Client {
@@ -62,9 +62,9 @@ public partial class Client {
     internal Client(string dataFolder) {
         home=dataFolder;
         using(var stream=typeof(Client).Assembly.GetManifestResourceStream("Window.xaml")) window=(Window)XamlReader.Load(stream);
-        InitLayout();
         Directory.CreateDirectory(Scratch);folder=Scratch;
         RestoreSettings();
+        InitLayout();
         SetTheme(dark);
         window.Loaded+=(s,e)=>Connect();
         window.Closing+=(s,e)=>{
@@ -91,10 +91,11 @@ public partial class Client {
     }
     void Shortcut(object sender,KeyEventArgs e){
         if(updating)return;
-        if(Modal){if(e.Key==Key.Escape){ClosePanel();e.Handled=true;}return;}
-        if(!ready)return;
         var mods=Keyboard.Modifiers;
         var key=e.Key==Key.System?e.SystemKey:e.Key;
+        if(ZoomKey(key,mods)){e.Handled=true;return;}
+        if(Modal){if(e.Key==Key.Escape){ClosePanel();e.Handled=true;}return;}
+        if(!ready)return;
         const ModifierKeys ctrl=ModifierKeys.Control,shift=ModifierKeys.Shift,alt=ModifierKeys.Alt;
         if(key==Key.Escape&&drawer){CloseDrawer();Input.Focus();}
         else if(key==Key.Escape&&Search.IsKeyboardFocusWithin){Search.Clear();Input.Focus();}
@@ -283,7 +284,8 @@ public partial class Client {
     void Menu(Button button,IEnumerable<MenuChoice> options){
         var menu=new ContextMenu{PlacementTarget=button,Placement=PlacementMode.Bottom,
             Template=(ControlTemplate)window.Resources["MenuPopup"],UseLayoutRounding=true,
-            MinWidth=150,MaxHeight=Math.Min(440,SystemParameters.WorkArea.Height*.7),FontSize=13,
+            MinWidth=150,MaxHeight=Math.Min(440,SystemParameters.WorkArea.Height*.7/zoomScale.ScaleY),FontSize=13,
+            LayoutTransform=zoomScale,
             Background=(Brush)window.Resources[dark?"Card":"Paper"],Foreground=(Brush)window.Resources["Ink"],
             BorderBrush=(Brush)window.Resources["Line"],Padding=new Thickness(5)};
         menu.Resources[typeof(ScrollBar)]=window.Resources[typeof(ScrollBar)];

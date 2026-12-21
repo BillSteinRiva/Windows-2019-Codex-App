@@ -65,7 +65,8 @@
   <Style TargetType="TextBox"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="CaretBrush" Value="{DynamicResource Ink}"/></Style>
   <Style TargetType="Button" x:Key="Icon" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="FontFamily" Value="Segoe MDL2 Assets"/><Setter Property="FontSize" Value="16"/><Setter Property="Padding" Value="8,8"/></Style>
  </Window.Resources>
- <DockPanel Background="{DynamicResource Paper}">
+ <Grid Name="ZoomViewport" Background="{DynamicResource Paper}">
+ <DockPanel Name="ZoomSurface" Background="{DynamicResource Paper}">
   <Border DockPanel.Dock="Top" Name="UpdateBanner" Visibility="Collapsed" Background="{DynamicResource Card}" Padding="18,9" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
    <DockPanel>
     <Button Name="Later" DockPanel.Dock="Right" Content="Later" Margin="7,0,0,0" ToolTip="Dismiss until next launch"/>
@@ -243,6 +244,14 @@
        </WrapPanel>
       </StackPanel>
      </Border>
+     <DockPanel Margin="0,0,0,12">
+      <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" Background="{DynamicResource Card}">
+       <Button Name="ZoomOut" Content="−" FontSize="17" Width="38" Padding="0,5" AutomationProperties.Name="Zoom out" ToolTip="Zoom out (Ctrl + minus)"/>
+       <Button Name="ZoomReset" Content="90%" Width="64" Padding="0,5" FontWeight="SemiBold" ToolTip="Reset to 100% (Ctrl + 0)"/>
+       <Button Name="ZoomIn" Content="+" FontSize="17" Width="38" Padding="0,5" AutomationProperties.Name="Zoom in" ToolTip="Zoom in (Ctrl + plus)"/>
+      </StackPanel>
+      <TextBlock Text="App zoom" FontWeight="SemiBold" VerticalAlignment="Center" ToolTip="Hold Ctrl and scroll to change the size of text and controls."/>
+     </DockPanel>
      <WrapPanel Margin="0,0,0,12">
       <Button Name="Ping" Content="Check CLI" Margin="0,0,7,0" ToolTip="Ask the local CLI for account status without sending a prompt"/>
       <Button Name="Copy" Content="Copy details" Background="{DynamicResource Hover}" Margin="0,0,7,0"/>
@@ -256,4 +265,9 @@
   </Border>
   </Grid>
  </DockPanel>
+ <Border Name="ZoomNotice" IsHitTestVisible="False" Visibility="Collapsed" CornerRadius="10" Padding="14,7" Margin="8,10"
+         VerticalAlignment="Top" HorizontalAlignment="Center" Background="{DynamicResource Ink}">
+  <TextBlock Name="ZoomText" TextAlignment="Center" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource Paper}"/>
+ </Border>
+ </Grid>
 </Window>

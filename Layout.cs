@@ -1,6 +1,9 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
 
 public partial class Client {
     // Keep the user's wide-window choice separate from the temporary overlay.
@@ -8,6 +11,12 @@ public partial class Client {
     bool RailVisible=>narrow?drawer:sidebar;
     int heightBand=-1;
     bool? compactWidth;
+    const int MinZoom=60,MaxZoom=200,ZoomStep=10;
+    int zoom=90,zoomLimit=MaxZoom,wheelDelta;
+    int CurrentZoom=>Math.Min(zoom,zoomLimit);
+    readonly ScaleTransform zoomScale=new ScaleTransform();
+    readonly DispatcherTimer zoomTimer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(850)};
+    bool zoomChanged;
 
     void InitLayout(){
         // Fit the first window only. Windows owns the frame during drags, Snap,
@@ -15,6 +24,17 @@ public partial class Client {
         var area=SystemParameters.WorkArea;
         window.Width=Math.Min(window.Width,area.Width);
         window.Height=Math.Min(window.Height,area.Height);
+        Get<DockPanel>("ZoomSurface").LayoutTransform=zoomScale;
+        Get<Grid>("ZoomViewport").SizeChanged+=(s,e)=>FitZoom(e.NewSize);
+        window.PreviewMouseWheel+=(s,e)=>{
+            if(!updating&&ZoomWheel(e.Delta,Keyboard.Modifiers))e.Handled=true;
+        };
+        Click("ZoomOut",()=>StepZoom(-1));
+        Click("ZoomIn",()=>StepZoom(1));
+        Click("ZoomReset",()=>SetZoom(100));
+        zoomTimer.Tick+=(s,e)=>FinishZoom();
+        window.Closed+=(s,e)=>FinishZoom();
+        ApplyZoom();
         Get<Grid>("MainSurface").SizeChanged+=(s,e)=>FitWorkspace(e.NewSize);
         Get<Border>("Shade").MouseLeftButtonDown+=(s,e)=>{CloseDrawer();e.Handled=true;Input.Focus();};
         History.ScrollChanged+=(s,e)=>{
@@ -26,6 +46,69 @@ public partial class Client {
             if(oldViewport>0&&oldBottom-(e.VerticalOffset-e.VerticalChange)<=2&&History.ScrollableHeight>e.VerticalOffset)
                 History.ScrollToBottom();
         };
+    }
+
+    bool ZoomWheel(int delta,ModifierKeys mods){
+        if(mods!=ModifierKeys.Control){wheelDelta=0;return false;}
+        // Precision wheels can send multiple small deltas for one notch.
+        if(Math.Sign(delta)!=Math.Sign(wheelDelta))wheelDelta=0;
+        wheelDelta+=delta;
+        int steps=wheelDelta/Mouse.MouseWheelDeltaForOneLine;
+        wheelDelta%=Mouse.MouseWheelDeltaForOneLine;
+        if(steps!=0)StepZoom(steps);
+        return true;
+    }
+    bool ZoomKey(Key key,ModifierKeys mods){
+        if(mods!=ModifierKeys.Control && !(key==Key.OemPlus&&mods==(ModifierKeys.Control|ModifierKeys.Shift)))return false;
+        switch(key){
+            case Key.OemPlus:case Key.Add:StepZoom(1);break;
+            case Key.OemMinus:case Key.Subtract:StepZoom(-1);break;
+            case Key.D0:case Key.NumPad0:SetZoom(100);break;
+            default:return false;
+        }
+        return true;
+    }
+    void FitZoom(Size size){
+        // Limit the displayed scale in tight Snap layouts. Widening the window
+        // restores the saved preference without changing the native frame.
+        int limit=ZoomStep*(int)Math.Floor(Math.Min(size.Width/400,size.Height/300)*100/ZoomStep);
+        limit=Math.Max(100,Math.Min(MaxZoom,limit));
+        if(zoomLimit==limit)return;
+        zoomLimit=limit;
+        ApplyZoom();
+    }
+    void StepZoom(int steps){
+        if(steps>0&&CurrentZoom==zoomLimit){
+            ShowZoom(zoomLimit<MaxZoom?"  ·  Enlarge window to zoom in":"");
+            return;
+        }
+        SetZoom(Math.Min(zoomLimit,CurrentZoom+steps*ZoomStep));
+    }
+    void SetZoom(int percent){
+        int next=Math.Max(MinZoom,Math.Min(MaxZoom,percent));
+        if(next!=zoom){
+            zoom=next;
+            zoomChanged=true;
+            ApplyZoom();
+        }
+        ShowZoom("");
+    }
+    void ApplyZoom(){
+        zoomScale.ScaleX=zoomScale.ScaleY=CurrentZoom/100.0;
+        Btn("ZoomOut").IsEnabled=CurrentZoom>MinZoom;
+        Btn("ZoomIn").IsEnabled=CurrentZoom<zoomLimit;
+        Btn("ZoomReset").Content=CurrentZoom+"%";
+    }
+    void ShowZoom(string hint){
+        Label("ZoomText").Text=CurrentZoom+"%"+hint;
+        Show("ZoomNotice",!Modal||hint!="");
+        zoomTimer.Stop();
+        zoomTimer.Start();
+    }
+    void FinishZoom(){
+        zoomTimer.Stop();
+        Show("ZoomNotice",false);
+        if(zoomChanged){zoomChanged=false;SaveSettings();}
     }
 
     void FitWorkspace(Size size){
